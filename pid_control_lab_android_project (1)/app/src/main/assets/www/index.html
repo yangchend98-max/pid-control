@@ -1,0 +1,2625 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>PID 控制实验室 · 卡通互动仿真</title>
+  <style>
+    :root {
+      --bg-app: #0f172a;
+      --bg-card: #1e293b;
+      --bg-card-soft: #263449;
+      --bg-input: #0f172a;
+      --border: rgba(148, 163, 184, 0.18);
+      --text-main: #f8fafc;
+      --text-sub: #94a3b8;
+      --text-dim: #64748b;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.28);
+      --green: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --purple: #a78bfa;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 9px;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background: radial-gradient(circle at 50% 0%, #1e293b 0%, #0b1120 65%);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", "Inter", sans-serif;
+      overflow-x: hidden;
+      overscroll-behavior-y: contain;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 10px 12px calc(18px + var(--safe-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 2px 2px 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.35);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-sub);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    .icon-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* 3-Game Switcher */
+    .game-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+      padding: 5px;
+      border-radius: 15px;
+    }
+
+    .game-tab {
+      min-height: 44px;
+      border: none;
+      border-radius: 11px;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      padding: 5px 4px;
+      transition: all 0.18s ease;
+    }
+
+    .game-tab .tab-sub {
+      font-size: 10px;
+      font-weight: 500;
+      opacity: 0.8;
+    }
+
+    .game-tab.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(99, 102, 241, 0.28));
+      color: #ffffff;
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.55), 0 4px 12px rgba(0, 0, 0, 0.22);
+    }
+
+    /* Stage Card */
+    .stage-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 238px;
+      background: #0b1220;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #simCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    .touch-hint {
+      position: absolute;
+      left: 10px;
+      bottom: 8px;
+      background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+      font-size: 11px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .status-pill {
+      position: absolute;
+      right: 68px;
+      top: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      backdrop-filter: blur(6px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+    }
+
+    .status-pill.tracking {
+      background: rgba(251, 191, 36, 0.2);
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      color: #fde68a;
+    }
+
+    .status-pill.settled {
+      background: rgba(52, 211, 153, 0.22);
+      border: 1px solid rgba(52, 211, 153, 0.6);
+      color: #6ee7b7;
+    }
+
+    .status-pill.disturbed {
+      background: rgba(251, 113, 133, 0.25);
+      border: 1px solid rgba(251, 113, 133, 0.65);
+      color: #fecdd3;
+    }
+
+    /* Telemetry Strip */
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.55);
+    }
+
+    .metric-box {
+      padding: 7px 6px;
+      text-align: center;
+      border-right: 1px solid var(--border);
+    }
+
+    .metric-box:last-child {
+      border-right: none;
+    }
+
+    .metric-label {
+      font-size: 10px;
+      color: var(--text-sub);
+      margin-bottom: 2px;
+    }
+
+    .metric-val {
+      font-size: 13px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .c-cyan { color: #38bdf8; }
+    .c-amber { color: #fbbf24; }
+    .c-green { color: #34d399; }
+    .c-rose { color: #fb7185; }
+    .c-purple { color: #c4b5fd; }
+
+    /* Chart Card */
+    .chart-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 10px 12px 8px;
+    }
+
+    .chart-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      gap: 6px;
+    }
+
+    .chart-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 10px;
+      color: var(--text-sub);
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 3px;
+      vertical-align: middle;
+    }
+
+    .chart-wrap {
+      width: 100%;
+      height: 112px;
+      position: relative;
+    }
+
+    #chartCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.72);
+    }
+
+    /* Mode Switcher: Tune vs Math */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .mode-btn {
+      min-height: 44px;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-sub);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.16s ease;
+    }
+
+    .mode-btn.active {
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      border-color: transparent;
+      color: #ffffff;
+      box-shadow: 0 6px 16px rgba(2, 132, 199, 0.32);
+    }
+
+    /* Panels */
+    .panel {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .panel.active {
+      display: flex;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 12px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #f1f5f9;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      min-height: 32px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.7);
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .chip:active {
+      transform: scale(0.94);
+    }
+
+    .chip.highlight {
+      border-color: rgba(56, 189, 248, 0.55);
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+    }
+
+    /* Touch Slider Row */
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .slider-item {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      border-radius: 13px;
+      padding: 9px 10px 8px;
+    }
+
+    .slider-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .slider-name {
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .slider-desc {
+      font-size: 10px;
+      color: var(--text-dim);
+      font-weight: 500;
+    }
+
+    .slider-val {
+      font-size: 13px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      padding: 2px 8px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .slider-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-card-soft);
+      color: #f8fafc;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .step-btn:active {
+      transform: scale(0.9);
+      background: var(--accent);
+      color: #0f172a;
+    }
+
+    /* Android-friendly custom range input */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 44px;
+      background: transparent;
+      cursor: pointer;
+      touch-action: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 10px;
+      border-radius: 999px;
+      background: #334155;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3.5px solid var(--thumb-color, #38bdf8);
+      margin-top: -10px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
+      transition: transform 0.1s ease;
+    }
+
+    input[type="range"]:active::-webkit-slider-thumb {
+      transform: scale(1.18);
+    }
+
+    input[type="range"]::-moz-range-track {
+      height: 8px;
+      border-radius: 999px;
+      background: #334155;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid var(--thumb-color, #38bdf8);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Disturbance Buttons */
+    .dist-btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 0.8fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .dist-btn {
+      min-height: 46px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.72);
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      user-select: none;
+      touch-action: manipulation;
+      transition: all 0.14s ease;
+    }
+
+    .dist-btn .sub {
+      font-size: 10px;
+      color: var(--text-sub);
+      font-weight: 500;
+    }
+
+    .dist-btn.neg:active, .dist-btn.neg.pressing {
+      background: rgba(251, 113, 133, 0.28);
+      border-color: #fb7185;
+      transform: scale(0.96);
+    }
+
+    .dist-btn.pos:active, .dist-btn.pos.pressing {
+      background: rgba(251, 191, 36, 0.28);
+      border-color: #fbbf24;
+      transform: scale(0.96);
+    }
+
+    .dist-btn.clear {
+      background: rgba(52, 211, 153, 0.12);
+      border-color: rgba(52, 211, 153, 0.35);
+      color: #6ee7b7;
+    }
+
+    .dist-btn.clear:active {
+      transform: scale(0.95);
+    }
+
+    /* Math & Transfer Function Styling */
+    .math-step {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      border-radius: 13px;
+      padding: 11px 12px;
+      margin-bottom: 9px;
+    }
+
+    .math-step:last-child {
+      margin-bottom: 0;
+    }
+
+    .math-step-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #38bdf8;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .math-note {
+      font-size: 12px;
+      line-height: 1.55;
+      color: #cbd5e1;
+      margin: 4px 0;
+    }
+
+    .eq-box {
+      background: rgba(2, 6, 23, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 10px;
+      padding: 10px 10px;
+      margin: 7px 0;
+      text-align: center;
+      font-family: "Times New Roman", "Cambria Math", Georgia, serif;
+      font-size: 15px;
+      color: #f8fafc;
+      overflow-x: auto;
+      line-height: 1.5;
+    }
+
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      font-size: 0.94em;
+    }
+
+    .frac .num {
+      border-bottom: 1.5px solid #e2e8f0;
+      padding: 0 5px 2px;
+      line-height: 1.2;
+    }
+
+    .frac .den {
+      padding: 2px 5px 0;
+      line-height: 1.2;
+    }
+
+    .param-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .param-pill {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 8px;
+      font-size: 11px;
+      color: #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .param-pill strong {
+      color: #7dd3fc;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .block-diagram-wrap {
+      background: rgba(2, 6, 23, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px;
+      margin-top: 6px;
+    }
+
+    .live-badge {
+      display: inline-block;
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.18);
+      color: #6ee7b7;
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      font-weight: 700;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(20px + var(--safe-bottom));
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      color: #f8fafc;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 99;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">🎛️</div>
+        <div>
+          <div class="brand-title">PID 控制实验室</div>
+          <div class="brand-sub">触控调参 · 卡通仿真 · 公式推导</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="btnSound" class="icon-btn active" title="音效开关" aria-label="音效开关">🔊</button>
+        <button id="btnPause" class="icon-btn" title="暂停/继续" aria-label="暂停或继续">⏸️</button>
+        <button id="btnReset" class="icon-btn" title="重置状态" aria-label="重置状态">🔄</button>
+      </div>
+    </header>
+
+    <!-- 3 Games Selector -->
+    <nav class="game-tabs" role="tablist" aria-label="选择控制系统游戏">
+      <button class="game-tab active" data-game="motor" role="tab" aria-selected="true">
+        <span>⚙️ 电机控制</span>
+        <span class="tab-sub">控制量: 转速</span>
+      </button>
+      <button class="game-tab" data-game="drone" role="tab" aria-selected="false">
+        <span>🚁 无人机控制</span>
+        <span class="tab-sub">控制量: 位置</span>
+      </button>
+      <button class="game-tab" data-game="boiler" role="tab" aria-selected="false">
+        <span>🔥 锅炉控制</span>
+        <span class="tab-sub">控制量: 温度</span>
+      </button>
+    </nav>
+
+    <!-- Cartoon Animation Stage -->
+    <section class="stage-card">
+      <div class="canvas-wrap" id="stageWrap">
+        <canvas id="simCanvas"></canvas>
+        <div id="statusPill" class="status-pill tracking">调节中...</div>
+        <div id="touchHint" class="touch-hint">👆 上下拖动右侧标尺调节目标值</div>
+      </div>
+      <div class="telemetry-strip">
+        <div class="metric-box">
+          <div class="metric-label" id="lblActual">当前转速</div>
+          <div class="metric-val c-cyan" id="valActual">0 RPM</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label" id="lblTarget">目标转速</div>
+          <div class="metric-val c-amber" id="valTarget">1500 RPM</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">当前误差 e(t)</div>
+          <div class="metric-val c-rose" id="valError">+1500</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">超调量</div>
+          <div class="metric-val c-purple" id="valOvershoot">0.0%</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Curve -->
+    <section class="chart-card">
+      <div class="chart-header">
+        <div class="chart-title">📈 实时响应曲线</div>
+        <div class="legend">
+          <span><i class="legend-dot" style="background:#fbbf24"></i>目标 r(t)</span>
+          <span><i class="legend-dot" style="background:#38bdf8"></i>实际 y(t)</span>
+          <span><i class="legend-dot" style="background:#fb7185"></i>扰动 d(t)</span>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="chartCanvas"></canvas>
+      </div>
+    </section>
+
+    <!-- Mode Switcher -->
+    <div class="mode-tabs">
+      <button id="modeControlBtn" class="mode-btn active">🎮 触控调参与扰动</button>
+      <button id="modeMathBtn" class="mode-btn">📐 传递函数与推导</button>
+    </div>
+
+    <!-- Panel 1: Touch Controls -->
+    <section id="panelControl" class="panel active">
+      <!-- Setpoint Card -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title" id="spCardTitle">🎯 目标转速调节 (支持画面直接拖动)</div>
+        </div>
+        <div class="slider-item" style="margin-bottom:8px;">
+          <div class="slider-top">
+            <span class="slider-name c-amber" id="spLabel">目标值 r(t)</span>
+            <span class="slider-val c-amber" id="spValText">1500 RPM</span>
+          </div>
+          <div class="slider-controls">
+            <button class="step-btn" data-step="sp" data-dir="-1">−</button>
+            <input type="range" id="sliderSp" style="--thumb-color:#fbbf24" min="0" max="3000" step="50" value="1500">
+            <button class="step-btn" data-step="sp" data-dir="1">+</button>
+          </div>
+        </div>
+        <div class="chip-row" id="spPresets"></div>
+      </div>
+
+      <!-- PID Card -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">🎛️ PID 参数触控调节</div>
+          <div class="chip-row">
+            <button class="chip highlight" id="btnPresetOpt">推荐最优</button>
+            <button class="chip" id="btnPresetOsc">振荡演示</button>
+            <button class="chip" id="btnPresetP">纯P控制</button>
+          </div>
+        </div>
+        <div class="slider-group">
+          <div class="slider-item">
+            <div class="slider-top">
+              <span class="slider-name c-cyan">Kp 比例增益 <span class="slider-desc">加快响应</span></span>
+              <span class="slider-val c-cyan" id="kpValText">0.80</span>
+            </div>
+            <div class="slider-controls">
+              <button class="step-btn" data-step="kp" data-dir="-1">−</button>
+              <input type="range" id="sliderKp" style="--thumb-color:#38bdf8" min="0" max="5" step="0.05" value="0.8">
+              <button class="step-btn" data-step="kp" data-dir="1">+</button>
+            </div>
+          </div>
+
+          <div class="slider-item">
+            <div class="slider-top">
+              <span class="slider-name c-green">Ki 积分增益 <span class="slider-desc">消除静差</span></span>
+              <span class="slider-val c-green" id="kiValText">1.20</span>
+            </div>
+            <div class="slider-controls">
+              <button class="step-btn" data-step="ki" data-dir="-1">−</button>
+              <input type="range" id="sliderKi" style="--thumb-color:#34d399" min="0" max="5" step="0.05" value="1.2">
+              <button class="step-btn" data-step="ki" data-dir="1">+</button>
+            </div>
+          </div>
+
+          <div class="slider-item">
+            <div class="slider-top">
+              <span class="slider-name c-purple">Kd 微分增益 <span class="slider-desc">抑制超调</span></span>
+              <span class="slider-val c-purple" id="kdValText">0.05</span>
+            </div>
+            <div class="slider-controls">
+              <button class="step-btn" data-step="kd" data-dir="-1">−</button>
+              <input type="range" id="sliderKd" style="--thumb-color:#a78bfa" min="0" max="3" step="0.02" value="0.05">
+              <button class="step-btn" data-step="kd" data-dir="1">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Disturbance Card -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title" id="distCardTitle">⚡ 外部扰动 (按键长按/点按 或 滑块触控)</div>
+        </div>
+        <div class="dist-btn-grid">
+          <button class="dist-btn neg" id="btnDistNeg">
+            <span id="distNegLabel">🧱 突加负载</span>
+            <span class="sub">按住施加负扰动</span>
+          </button>
+          <button class="dist-btn pos" id="btnDistPos">
+            <span id="distPosLabel">⚡ 瞬间卸载</span>
+            <span class="sub">按住施加正扰动</span>
+          </button>
+          <button class="dist-btn clear" id="btnDistClear">
+            <span>🧹 归零</span>
+            <span class="sub">清除扰动</span>
+          </button>
+        </div>
+        <div class="slider-item">
+          <div class="slider-top">
+            <span class="slider-name c-rose" id="distSliderLabel">持续扰动强度 d(t)</span>
+            <span class="slider-val c-rose" id="distValText">0%</span>
+          </div>
+          <div class="slider-controls">
+            <button class="step-btn" data-step="dist" data-dir="-1">−</button>
+            <input type="range" id="sliderDist" style="--thumb-color:#fb7185" min="-100" max="100" step="5" value="0">
+            <button class="step-btn" data-step="dist" data-dir="1">+</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel 2: Transfer Function & Formula Derivation -->
+    <section id="panelMath" class="panel">
+      <div class="card" id="mathContainer"></div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast">已切换模式</div>
+
+  <script>
+    (function() {
+      'use strict';
+
+      // ==========================================
+      // 1. Game Configurations & Control Models
+      // ==========================================
+      const GAMES = {
+        motor: {
+          id: 'motor',
+          name: '直流电机转速控制',
+          shortName: '电机控制',
+          varName: '转速',
+          unit: 'RPM',
+          minY: 0,
+          maxY: 3000,
+          defaultSp: 1500,
+          spStep: 100,
+          spPresets: [600, 1200, 1800, 2400],
+          kpRange: [0, 3.0, 0.05],
+          kiRange: [0, 4.0, 0.05],
+          kdRange: [0, 0.6, 0.01],
+          presets: {
+            opt: { kp: 0.45, ki: 1.10, kd: 0.04 },
+            osc: { kp: 1.80, ki: 3.40, kd: 0.00 },
+            pOnly: { kp: 0.35, ki: 0.00, kd: 0.00 }
+          },
+          distNegText: '🧱 机械负载阻力',
+          distPosText: '💨 外力助推加速',
+          distName: '负载转矩扰动 τd(t)',
+          touchHint: '👆 上下拖动右侧转速标尺调节目标转速',
+          // Normalized physics: y_norm = y / 3000 in [0, 1]
+          // G(s) = 10 / (0.5s + 1) -> 0.5 * dy/dt + y = 10 * u - d
+          // In scaled units where u_max = 0.25 -> max steady y_norm = 2.5
+          J: 0.05,
+          B: 0.10,
+          Km: 1.0
+        },
+        drone: {
+          id: 'drone',
+          name: '无人机高度控制',
+          shortName: '无人机控制',
+          varName: '高度',
+          unit: 'm',
+          minY: 0,
+          maxY: 20,
+          defaultSp: 10,
+          spStep: 1,
+          spPresets: [4, 8, 12, 16],
+          kpRange: [0, 8.0, 0.1],
+          kiRange: [0, 4.0, 0.05],
+          kdRange: [0, 5.0, 0.05],
+          presets: {
+            opt: { kp: 2.60, ki: 0.65, kd: 1.90 },
+            osc: { kp: 4.50, ki: 1.20, kd: 0.25 },
+            pOnly: { kp: 2.00, ki: 0.00, kd: 0.00 }
+          },
+          distNegText: '🌪️ 向下强阵风',
+          distPosText: '🌬️ 向上热气流',
+          distName: '垂直阵风扰动 Fw(t)',
+          touchHint: '👆 上下拖动天空目标虚线调节目标高度',
+          // G(s) = 1 / (m s^2 + c s), m=1.0, c=0.4
+          m: 1.0,
+          c: 0.4
+        },
+        boiler: {
+          id: 'boiler',
+          name: '工业锅炉温度控制',
+          shortName: '锅炉控制',
+          varName: '温度',
+          unit: '°C',
+          minY: 20,
+          maxY: 120,
+          defaultSp: 75,
+          spStep: 5,
+          spPresets: [45, 65, 85, 105],
+          kpRange: [0, 6.0, 0.1],
+          kiRange: [0, 3.0, 0.05],
+          kdRange: [0, 4.0, 0.05],
+          presets: {
+            opt: { kp: 2.20, ki: 0.75, kd: 0.65 },
+            osc: { kp: 5.20, ki: 2.40, kd: 0.00 },
+            pOnly: { kp: 1.80, ki: 0.00, kd: 0.00 }
+          },
+          distNegText: '🧊 注入冷水降温',
+          distPosText: '🔥 额外热源升温',
+          distName: '冷热负荷扰动 Qd(t)',
+          touchHint: '👆 上下拖动右侧温度计红线调节目标温度',
+          // G(s) = K * e^(-tau*s) / (Tp*s + 1), K=1.0, Tp=3.0s, tau=0.4s
+          Tp: 3.0,
+          tau: 0.4,
+          Tenv: 20
+        }
+      };
+
+      // ==========================================
+      // 2. Runtime Simulation State
+      // ==========================================
+      const state = {
+        gameId: 'motor',
+        mode: 'control', // 'control' | 'math'
+        paused: false,
+        soundOn: true,
+        time: 0,
+
+        // PID & Reference
+        sp: 1500,
+        kp: 0.45,
+        ki: 1.10,
+        kd: 0.04,
+
+        // Disturbance
+        sliderDist: 0,     // -100 .. 100
+        buttonDist: 0,     // -75 | 0 | +75 when pressing button
+        activeDist: 0,     // combined
+
+        // Plant State
+        y: 0,              // actual output (RPM, m, °C)
+        vy: 0,             // derivative (used by drone)
+        u: 0,              // control effort
+        integral: 0,
+        prevErr: 0,
+        dFilt: 0,
+        delayBuf: [],      // ring buffer for boiler dead time
+
+        // Performance Tracking
+        stepStartY: 0,
+        stepTarget: 1500,
+        peakY: 0,
+        overshootPct: 0,
+        settledTimer: 0,
+        isSettled: false,
+
+        // History for Chart (240 points = ~8 seconds at 30Hz sampling)
+        history: [],
+        histAccum: 0,
+
+        // Visual Animation Particles
+        rotorAngle: 0,
+        propAngle: 0,
+        clouds: [
+          { x: 0.15, y: 0.22, s: 0.9, v: 0.015 },
+          { x: 0.62, y: 0.16, s: 1.1, v: 0.011 },
+          { x: 0.85, y: 0.34, s: 0.75, v: 0.018 }
+        ],
+        bubbles: [],
+        steams: [],
+        sparks: [],
+        windLines: [],
+
+        // Touch drag on canvas
+        draggingTarget: false
+      };
+
+      // Initialize particle pools
+      for (let i = 0; i < 18; i++) {
+        state.bubbles.push({ x: Math.random(), y: Math.random(), r: 2 + Math.random() * 4, speed: 0.25 + Math.random() * 0.55 });
+      }
+      for (let i = 0; i < 10; i++) {
+        state.steams.push({ x: (Math.random() - 0.5) * 16, y: Math.random(), r: 6 + Math.random() * 10, a: Math.random() });
+      }
+      for (let i = 0; i < 14; i++) {
+        state.windLines.push({ x: Math.random(), y: Math.random(), len: 16 + Math.random() * 22 });
+      }
+
+      // ==========================================
+      // 3. Web Audio Synthesizer (Touch & Feedback)
+      // ==========================================
+      let audioCtx = null;
+      function ensureAudio() {
+        if (!state.soundOn) return null;
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playTone(freq, dur, type = 'sine', gainVal = 0.06) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        try {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, ctx.currentTime);
+          gain.gain.setValueAtTime(gainVal, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + dur);
+        } catch (e) {}
+      }
+
+      function haptic(ms = 10) {
+        if (navigator.vibrate) {
+          try { navigator.vibrate(ms); } catch (e) {}
+        }
+      }
+
+      // ==========================================
+      // 4. DOM References
+      // ==========================================
+      const simCanvas = document.getElementById('simCanvas');
+      const simCtx = simCanvas.getContext('2d');
+      const chartCanvas = document.getElementById('chartCanvas');
+      const chartCtx = chartCanvas.getContext('2d');
+
+      const el = {
+        btnSound: document.getElementById('btnSound'),
+        btnPause: document.getElementById('btnPause'),
+        btnReset: document.getElementById('btnReset'),
+        statusPill: document.getElementById('statusPill'),
+        touchHint: document.getElementById('touchHint'),
+        lblActual: document.getElementById('lblActual'),
+        lblTarget: document.getElementById('lblTarget'),
+        valActual: document.getElementById('valActual'),
+        valTarget: document.getElementById('valTarget'),
+        valError: document.getElementById('valError'),
+        valOvershoot: document.getElementById('valOvershoot'),
+        modeControlBtn: document.getElementById('modeControlBtn'),
+        modeMathBtn: document.getElementById('modeMathBtn'),
+        panelControl: document.getElementById('panelControl'),
+        panelMath: document.getElementById('panelMath'),
+        spCardTitle: document.getElementById('spCardTitle'),
+        spLabel: document.getElementById('spLabel'),
+        spValText: document.getElementById('spValText'),
+        sliderSp: document.getElementById('sliderSp'),
+        spPresets: document.getElementById('spPresets'),
+        sliderKp: document.getElementById('sliderKp'),
+        sliderKi: document.getElementById('sliderKi'),
+        sliderKd: document.getElementById('sliderKd'),
+        kpValText: document.getElementById('kpValText'),
+        kiValText: document.getElementById('kiValText'),
+        kdValText: document.getElementById('kdValText'),
+        btnPresetOpt: document.getElementById('btnPresetOpt'),
+        btnPresetOsc: document.getElementById('btnPresetOsc'),
+        btnPresetP: document.getElementById('btnPresetP'),
+        distNegLabel: document.getElementById('distNegLabel'),
+        distPosLabel: document.getElementById('distPosLabel'),
+        distSliderLabel: document.getElementById('distSliderLabel'),
+        distValText: document.getElementById('distValText'),
+        sliderDist: document.getElementById('sliderDist'),
+        btnDistNeg: document.getElementById('btnDistNeg'),
+        btnDistPos: document.getElementById('btnDistPos'),
+        btnDistClear: document.getElementById('btnDistClear'),
+        mathContainer: document.getElementById('mathContainer'),
+        toast: document.getElementById('toast')
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.toast.classList.remove('show'), 1800);
+      }
+
+      // ==========================================
+      // 5. Game Switching & Reset
+      // ==========================================
+      function loadGame(gameId, silent = false) {
+        const g = GAMES[gameId];
+        state.gameId = gameId;
+
+        // Update active game tab
+        document.querySelectorAll('.game-tab').forEach(btn => {
+          const isAct = btn.dataset.game === gameId;
+          btn.classList.toggle('active', isAct);
+          btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
+        });
+
+        // Apply default parameters
+        state.sp = g.defaultSp;
+        state.kp = g.presets.opt.kp;
+        state.ki = g.presets.opt.ki;
+        state.kd = g.presets.opt.kd;
+        state.sliderDist = 0;
+        state.buttonDist = 0;
+        state.activeDist = 0;
+
+        // Configure slider bounds
+        el.sliderSp.min = g.minY;
+        el.sliderSp.max = g.maxY;
+        el.sliderSp.step = g.spStep;
+        el.sliderSp.value = state.sp;
+
+        el.sliderKp.min = g.kpRange[0]; el.sliderKp.max = g.kpRange[1]; el.sliderKp.step = g.kpRange[2];
+        el.sliderKi.min = g.kiRange[0]; el.sliderKi.max = g.kiRange[1]; el.sliderKi.step = g.kiRange[2];
+        el.sliderKd.min = g.kdRange[0]; el.sliderKd.max = g.kdRange[1]; el.sliderKd.step = g.kdRange[2];
+
+        // Update labels
+        el.lblActual.textContent = '当前' + g.varName;
+        el.lblTarget.textContent = '目标' + g.varName;
+        el.spCardTitle.textContent = `🎯 目标${g.varName}调节 (支持画面直接拖动)`;
+        el.spLabel.textContent = `目标${g.varName} r(t)`;
+        el.touchHint.textContent = g.touchHint;
+        el.distNegLabel.textContent = g.distNegText;
+        el.distPosLabel.textContent = g.distPosText;
+        el.distSliderLabel.textContent = g.distName;
+
+        // Build setpoint presets
+        el.spPresets.innerHTML = '';
+        g.spPresets.forEach(val => {
+          const b = document.createElement('button');
+          b.className = 'chip';
+          b.textContent = `${val} ${g.unit}`;
+          b.addEventListener('click', () => {
+            setSetpoint(val);
+            playTone(540, 0.06, 'triangle', 0.05);
+            haptic(8);
+          });
+          el.spPresets.appendChild(b);
+        });
+
+        resetPlantState();
+        syncSlidersUI();
+        renderMathPanel();
+
+        if (!silent) {
+          playTone(460, 0.07, 'sine', 0.05);
+          haptic(12);
+          showToast(`已切换至：${g.name}`);
+        }
+      }
+
+      function resetPlantState() {
+        const g = GAMES[state.gameId];
+        state.y = g.minY;
+        state.vy = 0;
+        state.u = 0;
+        state.integral = 0;
+        state.prevErr = 0;
+        state.dFilt = 0;
+        state.delayBuf = new Array(24).fill(0); // 0.4s at 60Hz
+        state.stepStartY = g.minY;
+        state.stepTarget = state.sp;
+        state.peakY = g.minY;
+        state.overshootPct = 0;
+        state.settledTimer = 0;
+        state.isSettled = false;
+        state.history = [];
+        state.histAccum = 0;
+      }
+
+      function setSetpoint(newSp) {
+        const g = GAMES[state.gameId];
+        const clamped = Math.max(g.minY, Math.min(g.maxY, newSp));
+        if (Math.abs(clamped - state.sp) > 1e-6) {
+          state.stepStartY = state.y;
+          state.stepTarget = clamped;
+          state.peakY = state.y;
+          state.overshootPct = 0;
+          state.settledTimer = 0;
+          state.isSettled = false;
+        }
+        state.sp = clamped;
+        el.sliderSp.value = state.sp;
+        el.spValText.textContent = formatVal(state.sp, g);
+      }
+
+      function syncSlidersUI() {
+        const g = GAMES[state.gameId];
+        el.sliderSp.value = state.sp;
+        el.spValText.textContent = formatVal(state.sp, g);
+
+        el.sliderKp.value = state.kp;
+        el.kpValText.textContent = state.kp.toFixed(2);
+
+        el.sliderKi.value = state.ki;
+        el.kiValText.textContent = state.ki.toFixed(2);
+
+        el.sliderKd.value = state.kd;
+        el.kdValText.textContent = state.kd.toFixed(2);
+
+        el.sliderDist.value = state.sliderDist;
+        const tot = Math.max(-100, Math.min(100, state.sliderDist + state.buttonDist));
+        el.distValText.textContent = (tot > 0 ? '+' : '') + Math.round(tot) + '%';
+
+        updateLiveMathValues();
+      }
+
+      function formatVal(v, g) {
+        if (g.id === 'motor') return `${Math.round(v)} ${g.unit}`;
+        if (g.id === 'drone') return `${v.toFixed(1)} ${g.unit}`;
+        return `${v.toFixed(1)} ${g.unit}`;
+      }
+
+      // ==========================================
+      // 6. Physics & PID Step (Fixed dt = 1/60s)
+      // ==========================================
+      function stepPhysics(dt) {
+        const g = GAMES[state.gameId];
+        state.time += dt;
+        state.activeDist = Math.max(-100, Math.min(100, state.sliderDist + state.buttonDist));
+        const dNorm = state.activeDist / 100; // -1 .. +1
+
+        // Normalize y and sp to [0, 1] for unified crisp PID scaling
+        const span = g.maxY - g.minY;
+        const rN = (state.sp - g.minY) / span;
+        const yN = (state.y - g.minY) / span;
+        const errN = rN - yN;
+
+        // Filtered derivative (tau_d = 0.05s)
+        const rawDeriv = (errN - state.prevErr) / dt;
+        const alpha = dt / (0.05 + dt);
+        state.dFilt = state.dFilt + alpha * (rawDeriv - state.dFilt);
+        state.prevErr = errN;
+
+        // Provisional PID output
+        const pTerm = state.kp * errN;
+        const dTerm = state.kd * state.dFilt;
+        const iCandidate = state.integral + errN * dt;
+        let uRaw = pTerm + state.ki * iCandidate + dTerm;
+
+        // Actuator limits per plant
+        let uMin = -1.5, uMax = 2.0;
+        if (g.id === 'motor') { uMin = 0.0; uMax = 1.6; }
+        else if (g.id === 'drone') { uMin = -1.2; uMax = 1.8; }
+        else if (g.id === 'boiler') { uMin = 0.0; uMax = 2.2; }
+
+        const uClamped = Math.max(uMin, Math.min(uMax, uRaw));
+
+        // Anti-windup: only integrate if not saturating in the same direction
+        if ((uRaw === uClamped) || (uRaw > uMax && errN < 0) || (uRaw < uMin && errN > 0)) {
+          state.integral = Math.max(-3.0, Math.min(3.0, iCandidate));
+        }
+        state.u = uClamped;
+
+        // Integrate specific plant differential equation
+        if (g.id === 'motor') {
+          // 0.5 * dyN/dt + yN = 1.2 * u + 0.45 * dNorm
+          // (Scaled equivalent of G(s) = 10 / (0.5s + 1))
+          const tauM = g.J / g.B; // 0.5s
+          const dyN = (1.25 * state.u + 0.48 * dNorm - yN) / tauM;
+          const nextYN = Math.max(0, Math.min(1.18, yN + dyN * dt));
+          state.y = g.minY + nextYN * span;
+          state.rotorAngle += (nextYN * 26 + 0.3) * dt;
+        } else if (g.id === 'drone') {
+          // m * d2y/dt2 + c * dy/dt = u_force + d_wind
+          // Here y is in meters [0, 20], scale u to acceleration (max +/- 18 m/s^2)
+          const accel = (12.0 * state.u + 7.5 * dNorm - g.c * state.vy) / g.m;
+          state.vy += accel * dt;
+          state.y += state.vy * dt;
+          if (state.y < 0) {
+            state.y = 0;
+            if (state.vy < 0) state.vy = -state.vy * 0.25;
+          } else if (state.y > g.maxY + 2) {
+            state.y = g.maxY + 2;
+            if (state.vy > 0) state.vy = 0;
+          }
+          state.propAngle += (18 + Math.max(0, state.u + 0.8) * 20) * dt;
+        } else if (g.id === 'boiler') {
+          // FOPDT: Tp * dyN/dt + yN = u_delayed + 0.55 * dNorm
+          state.delayBuf.push(state.u);
+          const uDelayed = state.delayBuf.shift();
+          const dyN = (1.15 * uDelayed + 0.55 * dNorm - yN) / g.Tp;
+          const nextYN = Math.max(0, Math.min(1.12, yN + dyN * dt));
+          state.y = g.minY + nextYN * span;
+        }
+
+        // Track overshoot & settling
+        const stepDelta = state.stepTarget - state.stepStartY;
+        if (Math.abs(stepDelta) > span * 0.04) {
+          if (stepDelta > 0 && state.y > state.peakY) state.peakY = state.y;
+          if (stepDelta < 0 && state.y < state.peakY) state.peakY = state.y;
+          const over = stepDelta > 0
+            ? Math.max(0, state.peakY - state.stepTarget)
+            : Math.max(0, state.stepTarget - state.peakY);
+          state.overshootPct = (over / Math.abs(stepDelta)) * 100;
+        }
+
+        const relErr = Math.abs(state.sp - state.y) / span;
+        if (relErr < 0.022 && Math.abs(state.activeDist) < 1) {
+          state.settledTimer += dt;
+          if (state.settledTimer >= 1.2 && !state.isSettled) {
+            state.isSettled = true;
+            playTone(680, 0.12, 'sine', 0.045);
+          }
+        } else {
+          state.settledTimer = 0;
+          state.isSettled = false;
+        }
+
+        // Update particles
+        updateParticles(dt, g);
+
+        // Sample history at ~30Hz
+        state.histAccum += dt;
+        if (state.histAccum >= 1 / 30) {
+          state.histAccum = 0;
+          state.history.push({ sp: state.sp, y: state.y, d: state.activeDist });
+          if (state.history.length > 240) state.history.shift();
+        }
+      }
+
+      function updateParticles(dt, g) {
+        if (g.id === 'drone') {
+          state.clouds.forEach(c => {
+            c.x -= c.v * dt;
+            if (c.x < -0.18) c.x = 1.18;
+          });
+          if (Math.abs(state.activeDist) > 5) {
+            const dir = state.activeDist > 0 ? -1 : 1; // positive dist = updraft (upward arrows)
+            state.windLines.forEach(w => {
+              w.y += dir * (0.4 + Math.abs(state.activeDist) / 100 * 1.1) * dt;
+              if (w.y > 1.05) { w.y = -0.05; w.x = Math.random(); }
+              if (w.y < -0.05) { w.y = 1.05; w.x = Math.random(); }
+            });
+          }
+        } else if (g.id === 'boiler') {
+          const heatFactor = Math.max(0.1, (state.y - g.minY) / (g.maxY - g.minY));
+          state.bubbles.forEach(b => {
+            b.y -= b.speed * (0.4 + heatFactor * 1.8) * dt;
+            if (b.y < 0) { b.y = 1; b.x = Math.random(); }
+          });
+          state.steams.forEach(s => {
+            s.y -= (0.25 + heatFactor * 0.7) * dt;
+            if (s.y < 0) { s.y = 1; s.x = (Math.random() - 0.5) * 18; }
+          });
+        } else if (g.id === 'motor') {
+          if (state.activeDist < -10 && state.y > 150) {
+            if (Math.random() < 0.45) {
+              state.sparks.push({
+                x: 0, y: 0,
+                vx: (Math.random() - 0.5) * 140,
+                vy: -40 - Math.random() * 110,
+                life: 0.35 + Math.random() * 0.25
+              });
+            }
+          }
+          for (let i = state.sparks.length - 1; i >= 0; i--) {
+            const p = state.sparks[i];
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.vy += 280 * dt;
+            p.life -= dt;
+            if (p.life <= 0) state.sparks.splice(i, 1);
+          }
+        }
+      }
+
+      // ==========================================
+      // 7. Cartoon Canvas Renderers
+      // ==========================================
+      function resizeCanvases() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        [simCanvas, chartCanvas].forEach(cv => {
+          const rect = cv.getBoundingClientRect();
+          if (rect.width > 0 && rect.height > 0) {
+            cv.width = Math.round(rect.width * dpr);
+            cv.height = Math.round(rect.height * dpr);
+          }
+        });
+      }
+
+      function drawSim() {
+        const ctx = simCtx;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const W = simCanvas.width / dpr;
+        const H = simCanvas.height / dpr;
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        if (state.gameId === 'motor') drawMotorScene(ctx, W, H);
+        else if (state.gameId === 'drone') drawDroneScene(ctx, W, H);
+        else drawBoilerScene(ctx, W, H);
+
+        ctx.restore();
+      }
+
+      // Helper: Rounded Rect
+      function roundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+      }
+
+      // Helper: Cute Cartoon Face
+      function drawCartoonFace(ctx, x, y, mood, scale = 1) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+
+        // Cheeks
+        ctx.fillStyle = mood === 'hot' ? 'rgba(251, 113, 133, 0.55)' : 'rgba(251, 146, 60, 0.32)';
+        ctx.beginPath(); ctx.arc(-13, 4, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(13, 4, 4.5, 0, Math.PI * 2); ctx.fill();
+
+        // Eyes
+        ctx.fillStyle = '#0f172a';
+        if (mood === 'strain') {
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2.2;
+          ctx.lineCap = 'round';
+          // > < eyes
+          ctx.beginPath(); ctx.moveTo(-11, -5); ctx.lineTo(-6, -2); ctx.lineTo(-11, 1); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(11, -5); ctx.lineTo(6, -2); ctx.lineTo(11, 1); ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.arc(-8, -3, 3.2, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(8, -3, 3.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(-9, -4.2, 1.2, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(7, -4.2, 1.2, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Mouth
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        if (mood === 'happy') {
+          ctx.arc(0, 2, 5.5, 0.15 * Math.PI, 0.85 * Math.PI);
+        } else if (mood === 'strain' || mood === 'cold') {
+          ctx.moveTo(-5, 6); ctx.quadraticCurveTo(0, 2, 5, 6);
+        } else {
+          ctx.moveTo(-4.5, 5); ctx.lineTo(4.5, 5);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Helper: Right-Side Interactive Target Gauge
+      function drawTargetRuler(ctx, W, H, g, yVal, spVal, accentColor) {
+        const rx = W - 44;
+        const top = 28;
+        const bot = H - 30;
+        const barH = bot - top;
+        const span = g.maxY - g.minY;
+
+        const valToY = v => bot - Math.max(0, Math.min(1, (v - g.minY) / span)) * barH;
+
+        // Track background
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.65)';
+        roundRect(ctx, rx - 7, top - 4, 14, barH + 8, 7);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        // Filled current level
+        const curY = valToY(yVal);
+        ctx.fillStyle = accentColor;
+        roundRect(ctx, rx - 4, curY, 8, Math.max(2, bot - curY), 4);
+        ctx.fill();
+
+        // Ticks
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.75)';
+        ctx.font = '600 9px sans-serif';
+        ctx.textAlign = 'right';
+        for (let i = 0; i <= 4; i++) {
+          const tv = g.minY + (span * i) / 4;
+          const ty = valToY(tv);
+          ctx.fillText(Math.round(tv), rx - 11, ty + 3);
+        }
+
+        // Draggable Target Handle
+        const spY = valToY(spVal);
+        ctx.save();
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(16, spY);
+        ctx.lineTo(rx - 38, spY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Glowing handle pill (larger touch target)
+        const hr = state.draggingTarget ? 16 : 13;
+        ctx.fillStyle = '#fbbf24';
+        ctx.shadowColor = 'rgba(251, 191, 36, 0.75)';
+        ctx.shadowBlur = state.draggingTarget ? 16 : 10;
+        ctx.beginPath();
+        ctx.arc(rx, spY, hr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = state.draggingTarget ? 2.5 : 1.5;
+        ctx.stroke();
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('目', rx, spY + 3.5);
+        ctx.restore();
+      }
+
+      // ---- Scene 1: Cartoon DC Motor ----
+      function drawMotorScene(ctx, W, H) {
+        const g = GAMES.motor;
+        // Workshop background gradient
+        const bg = ctx.createLinearGradient(0, 0, 0, H);
+        bg.addColorStop(0, '#172554');
+        bg.addColorStop(0.75, '#1e293b');
+        bg.addColorStop(1, '#0f172a');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        // Subtle grid
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+        ctx.lineWidth = 1;
+        for (let x = 20; x < W; x += 28) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+        }
+        for (let y = 20; y < H; y += 28) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+        }
+
+        // Workbench floor
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(0, H - 34, W, 34);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(0, H - 34, W, 4);
+
+        const cx = W * 0.36;
+        const cy = H * 0.54;
+
+        // Motor Base Stand
+        ctx.fillStyle = '#475569';
+        roundRect(ctx, cx - 58, cy + 36, 116, 22, 6);
+        ctx.fill();
+        ctx.fillStyle = '#64748b';
+        roundRect(ctx, cx - 44, cy + 28, 88, 12, 4);
+        ctx.fill();
+
+        // Motor Body (Cute blue cartoon casing)
+        const bodyGrad = ctx.createLinearGradient(cx - 54, cy - 42, cx - 54, cy + 40);
+        bodyGrad.addColorStop(0, '#60a5fa');
+        bodyGrad.addColorStop(0.5, '#3b82f6');
+        bodyGrad.addColorStop(1, '#1d4ed8');
+        ctx.fillStyle = bodyGrad;
+        roundRect(ctx, cx - 58, cy - 42, 112, 76, 20);
+        ctx.fill();
+        ctx.strokeStyle = '#93c5fd';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Cooling fins
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+        for (let i = 0; i < 3; i++) {
+          roundRect(ctx, cx - 50, cy - 26 + i * 16, 24, 7, 3.5);
+          ctx.fill();
+        }
+
+        // Cartoon Face on Motor
+        const mood = state.activeDist < -15 ? 'strain' : (state.isSettled ? 'happy' : 'normal');
+        drawCartoonFace(ctx, cx + 6, cy - 2, mood, 1.05);
+
+        // Power lightning icon proportional to u
+        if (state.u > 0.08) {
+          ctx.save();
+          ctx.fillStyle = '#fde047';
+          ctx.shadowColor = '#facc15';
+          ctx.shadowBlur = 12 * Math.min(1, state.u);
+          ctx.font = `bold ${14 + Math.min(10, state.u * 7)}px sans-serif`;
+          ctx.fillText('⚡', cx - 78, cy - 18);
+          ctx.restore();
+        }
+
+        // Shaft & Spinning Gear/Fan Wheel
+        const wheelX = cx + 88;
+        const wheelY = cy - 4;
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(cx + 54, wheelY - 7, 36, 14);
+
+        ctx.save();
+        ctx.translate(wheelX, wheelY);
+        ctx.rotate(state.rotorAngle);
+
+        // Outer cartoon gear teeth
+        ctx.fillStyle = '#fbbf24';
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 2;
+        const teeth = 8;
+        for (let i = 0; i < teeth; i++) {
+          ctx.save();
+          ctx.rotate((i * Math.PI * 2) / teeth);
+          roundRect(ctx, -6, -44, 12, 14, 3);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Wheel disc
+        const wGrad = ctx.createRadialGradient(0, 0, 5, 0, 0, 36);
+        wGrad.addColorStop(0, '#fef08a');
+        wGrad.addColorStop(1, '#f59e0b');
+        ctx.fillStyle = wGrad;
+        ctx.beginPath(); ctx.arc(0, 0, 35, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#b45309'; ctx.lineWidth = 2.5; ctx.stroke();
+
+        // Colorful cartoon fan blades / spokes
+        const colors = ['#38bdf8', '#fb7185', '#34d399', '#a78bfa'];
+        for (let i = 0; i < 4; i++) {
+          ctx.save();
+          ctx.rotate((i * Math.PI) / 2);
+          ctx.fillStyle = colors[i];
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.arc(0, 0, 26, 0.15, 0.95);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Center hub
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath(); ctx.arc(0, 0, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        // Disturbance visual: Mechanical Brake Shoe pressing down on gear
+        if (state.activeDist < -5) {
+          const press = Math.min(1, Math.abs(state.activeDist) / 100);
+          ctx.save();
+          ctx.fillStyle = '#f43f5e';
+          roundRect(ctx, wheelX - 20, wheelY - 62 + press * 15, 40, 14, 5);
+          ctx.fill();
+          ctx.fillStyle = '#fecdd3';
+          ctx.font = '700 10px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('负载阻力!', wheelX, wheelY - 67 + press * 15);
+          ctx.restore();
+
+          // Friction sparks
+          state.sparks.forEach(p => {
+            ctx.fillStyle = `rgba(253, 224, 71, ${Math.max(0, p.life * 2)})`;
+            ctx.beginPath();
+            ctx.arc(wheelX + p.x, wheelY - 36 + p.y, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        } else if (state.activeDist > 5) {
+          ctx.save();
+          ctx.fillStyle = '#fde047';
+          ctx.font = '700 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('💨 外力助推!', wheelX, wheelY - 52);
+          ctx.restore();
+        }
+
+        // Top-left live title
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '700 12px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(`⚙️ 转速: ${Math.round(state.y)} RPM`, 12, 22);
+
+        drawTargetRuler(ctx, W, H, g, state.y, state.sp, '#38bdf8');
+      }
+
+      // ---- Scene 2: Cartoon Quadcopter Drone ----
+      function drawDroneScene(ctx, W, H) {
+        const g = GAMES.drone;
+        // Sky gradient
+        const sky = ctx.createLinearGradient(0, 0, 0, H);
+        sky.addColorStop(0, '#0284c7');
+        sky.addColorStop(0.7, '#38bdf8');
+        sky.addColorStop(1, '#bae6fd');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, H);
+
+        // Cartoon Clouds
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+        state.clouds.forEach(c => {
+          const cx = c.x * W;
+          const cy = c.y * H;
+          const r = 16 * c.s;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.arc(cx + r * 0.9, cy - r * 0.25, r * 0.8, 0, Math.PI * 2);
+          ctx.arc(cx + r * 1.7, cy + r * 0.05, r * 0.72, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Grass ground & landing pad
+        const groundY = H - 28;
+        ctx.fillStyle = '#22c55e';
+        ctx.fillRect(0, groundY, W, 28);
+        ctx.fillStyle = '#4ade80';
+        ctx.fillRect(0, groundY, W, 5);
+
+        const droneX = W * 0.44;
+        // Landing pad H
+        ctx.fillStyle = '#334155';
+        roundRect(ctx, droneX - 38, groundY + 4, 76, 12, 6);
+        ctx.fill();
+        ctx.fillStyle = '#facc15';
+        ctx.font = '800 9px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('H', droneX, groundY + 13);
+
+        // Map altitude [0, 20] to canvas Y [groundY - 14, 34]
+        const topY = 34;
+        const botY = groundY - 16;
+        const altToY = h => botY - Math.max(0, Math.min(1, h / g.maxY)) * (botY - topY);
+
+        const droneY = altToY(state.y);
+
+        // Wind Gust Visualization
+        if (Math.abs(state.activeDist) > 5) {
+          const isUp = state.activeDist > 0;
+          ctx.strokeStyle = isUp ? 'rgba(254, 240, 138, 0.85)' : 'rgba(255, 255, 255, 0.85)';
+          ctx.lineWidth = 2.2;
+          ctx.lineCap = 'round';
+          state.windLines.forEach(w => {
+            const wx = w.x * (W - 65) + 10;
+            const wy = w.y * (H - 35);
+            ctx.beginPath();
+            ctx.moveTo(wx, wy);
+            ctx.lineTo(wx, wy + (isUp ? -w.len : w.len));
+            ctx.stroke();
+          });
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '700 11px sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText(isUp ? '🌬️ 上升气流!' : '🌪️ 向下阵风!', 12, 42);
+        }
+
+        // Shadow on ground
+        const shadowScale = Math.max(0.28, 1 - state.y / 26);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+        ctx.beginPath();
+        ctx.ellipse(droneX, groundY + 8, 34 * shadowScale, 5 * shadowScale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Draw Cartoon Quadcopter
+        ctx.save();
+        ctx.translate(droneX, droneY);
+        const tilt = Math.max(-0.14, Math.min(0.14, state.activeDist * 0.0012));
+        ctx.rotate(tilt);
+
+        // Thruster air wash
+        const thrustVis = Math.max(0, Math.min(1, (state.u + 0.6) / 1.8));
+        if (thrustVis > 0.08) {
+          ctx.fillStyle = `rgba(255, 255, 255, ${0.22 + thrustVis * 0.35})`;
+          [-38, 38].forEach(px => {
+            ctx.beginPath();
+            ctx.moveTo(px - 10, 0);
+            ctx.lineTo(px + 10, 0);
+            ctx.lineTo(px + 16, 16 + thrustVis * 24);
+            ctx.lineTo(px - 16, 16 + thrustVis * 24);
+            ctx.closePath();
+            ctx.fill();
+          });
+        }
+
+        // Landing skids
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-16, 12); ctx.lineTo(-22, 22); ctx.lineTo(-6, 22);
+        ctx.moveTo(16, 12); ctx.lineTo(22, 22); ctx.lineTo(6, 22);
+        ctx.stroke();
+
+        // Arms
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(-40, -2); ctx.lineTo(40, -2);
+        ctx.stroke();
+
+        // Rotor pods & spinning blades
+        [-40, 40].forEach(px => {
+          ctx.fillStyle = '#f97316';
+          roundRect(ctx, px - 5, -9, 10, 12, 3);
+          ctx.fill();
+
+          const bladeW = 12 + Math.abs(Math.cos(state.propAngle)) * 18;
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+          roundRect(ctx, px - bladeW, -12, bladeW * 2, 4, 2);
+          ctx.fill();
+        });
+
+        // Cute Round Body
+        const dGrad = ctx.createLinearGradient(0, -18, 0, 14);
+        dGrad.addColorStop(0, '#f8fafc');
+        dGrad.addColorStop(1, '#cbd5e1');
+        ctx.fillStyle = dGrad;
+        roundRect(ctx, -26, -15, 52, 28, 13);
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Visor with cute face
+        ctx.fillStyle = '#38bdf8';
+        roundRect(ctx, -19, -10, 38, 18, 8);
+        ctx.fill();
+        const mood = Math.abs(state.activeDist) > 20 ? 'strain' : (state.isSettled ? 'happy' : 'normal');
+        drawCartoonFace(ctx, 0, -1, mood, 0.72);
+
+        ctx.restore();
+
+        // Top-left label
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 12px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(`🚁 高度: ${state.y.toFixed(1)} m`, 12, 22);
+
+        drawTargetRuler(ctx, W, H, g, state.y, state.sp, '#0284c7');
+      }
+
+      // ---- Scene 3: Cartoon Steam Boiler ----
+      function drawBoilerScene(ctx, W, H) {
+        const g = GAMES.boiler;
+        const tNorm = Math.max(0, Math.min(1, (state.y - g.minY) / (g.maxY - g.minY)));
+
+        // Cozy industrial room background
+        const bg = ctx.createLinearGradient(0, 0, 0, H);
+        bg.addColorStop(0, '#1e1b4b');
+        bg.addColorStop(1, '#312e81');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        // Floor
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(0, H - 26, W, 26);
+
+        const bx = W * 0.41;
+        const by = H * 0.50;
+
+        // Chimney & Cartoon Steam Puffs
+        ctx.fillStyle = '#64748b';
+        roundRect(ctx, bx + 20, by - 82, 20, 30, 4);
+        ctx.fill();
+        ctx.fillStyle = '#94a3b8';
+        roundRect(ctx, bx + 16, by - 86, 28, 7, 3);
+        ctx.fill();
+
+        if (tNorm > 0.25) {
+          state.steams.forEach(s => {
+            const sy = (by - 88) - (1 - s.y) * 44;
+            const alpha = s.y * (tNorm - 0.15) * 0.75;
+            ctx.fillStyle = `rgba(241, 245, 249, ${Math.max(0, alpha)})`;
+            ctx.beginPath();
+            ctx.arc(bx + 30 + s.x, sy, s.r * (1.2 - s.y * 0.5), 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+
+        // Animated Gas Burner Flames underneath
+        const flamePow = Math.max(0, Math.min(1, state.u / 1.4));
+        ctx.fillStyle = '#334155';
+        roundRect(ctx, bx - 44, by + 56, 88, 12, 5);
+        ctx.fill();
+
+        if (flamePow > 0.04) {
+          for (let i = -2; i <= 2; i++) {
+            const fx = bx + i * 16;
+            const wobble = Math.sin(state.time * 18 + i * 1.7) * 3;
+            const fh = 12 + flamePow * 26 + wobble;
+            ctx.fillStyle = '#f97316';
+            ctx.beginPath();
+            ctx.moveTo(fx - 7, by + 56);
+            ctx.quadraticCurveTo(fx, by + 56 - fh * 1.3, fx + 7, by + 56);
+            ctx.fill();
+
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.moveTo(fx - 3.5, by + 56);
+            ctx.quadraticCurveTo(fx, by + 56 - fh * 0.75, fx + 3.5, by + 56);
+            ctx.fill();
+          }
+        }
+
+        // Boiler Tank Body (color shifts slightly warmer with temperature)
+        const rCol = Math.round(100 + tNorm * 135);
+        const gCol = Math.round(135 - tNorm * 55);
+        const bCol = Math.round(190 - tNorm * 120);
+        const tankGrad = ctx.createLinearGradient(bx - 56, by - 54, bx + 56, by + 48);
+        tankGrad.addColorStop(0, `rgb(${Math.min(255, rCol + 30)}, ${Math.min(255, gCol + 25)}, ${Math.min(255, bCol + 25)})`);
+        tankGrad.addColorStop(1, `rgb(${rCol}, ${gCol}, ${bCol})`);
+
+        ctx.fillStyle = tankGrad;
+        roundRect(ctx, bx - 56, by - 54, 112, 102, 26);
+        ctx.fill();
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 2.8;
+        ctx.stroke();
+
+        // Cutaway Water Glass Window
+        const wx = bx - 38, wy = by - 22, ww = 76, wh = 54;
+        ctx.save();
+        roundRect(ctx, wx, wy, ww, wh, 14);
+        ctx.fillStyle = '#0f172a';
+        ctx.fill();
+        ctx.clip();
+
+        // Water inside (blue to warm orange-red gradient)
+        const wGrad = ctx.createLinearGradient(0, wy, 0, wy + wh);
+        wGrad.addColorStop(0, `rgba(${Math.round(56 + tNorm * 195)}, ${Math.round(189 - tNorm * 95)}, ${Math.round(248 - tNorm * 175)}, 0.92)`);
+        wGrad.addColorStop(1, `rgba(${Math.round(2 + tNorm * 215)}, ${Math.round(132 - tNorm * 80)}, ${Math.round(199 - tNorm * 150)}, 0.96)`);
+        ctx.fillStyle = wGrad;
+        const waveY = wy + 10 + Math.sin(state.time * 4) * 2;
+        ctx.fillRect(wx, waveY, ww, wh);
+
+        // Rising boiling bubbles
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+        state.bubbles.forEach(b => {
+          const px = wx + 8 + b.x * (ww - 16);
+          const py = waveY + 4 + b.y * (wh - 14);
+          ctx.beginPath();
+          ctx.arc(px, py, b.r * (0.5 + tNorm * 0.65), 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.restore();
+
+        // Window frame
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        roundRect(ctx, wx, wy, ww, wh, 14);
+        ctx.stroke();
+
+        // Cute Face on Boiler top dome
+        const mood = state.activeDist < -15 ? 'cold' : (tNorm > 0.85 ? 'hot' : (state.isSettled ? 'happy' : 'normal'));
+        drawCartoonFace(ctx, bx, by - 36, mood, 0.85);
+
+        // Cold Water / Extra Heat Disturbance Visual
+        if (state.activeDist < -5) {
+          ctx.fillStyle = '#38bdf8';
+          ctx.font = '700 11px sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText('🧊 注入冷水!', 12, 42);
+          // Water drops
+          for (let i = 0; i < 4; i++) {
+            const dy = ((state.time * 90 + i * 22) % 60);
+            ctx.beginPath();
+            ctx.arc(bx - 68, by - 45 + dy, 4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (state.activeDist > 5) {
+          ctx.fillStyle = '#fbbf24';
+          ctx.font = '700 11px sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText('🔥 额外热源!', 12, 42);
+        }
+
+        // Top-left label
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '800 12px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(`🔥 温度: ${state.y.toFixed(1)} °C`, 12, 22);
+
+        drawTargetRuler(ctx, W, H, g, state.y, state.sp, '#fb7185');
+      }
+
+      // ==========================================
+      // 8. Live Oscilloscope Chart Renderer
+      // ==========================================
+      function drawChart() {
+        const ctx = chartCtx;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const W = chartCanvas.width / dpr;
+        const H = chartCanvas.height / dpr;
+        const g = GAMES[state.gameId];
+
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, W, H);
+
+        // Horizontal grid lines
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+        ctx.lineWidth = 1;
+        for (let i = 1; i <= 3; i++) {
+          const gy = (H * i) / 4;
+          ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+        }
+
+        const hist = state.history;
+        if (hist.length < 2) {
+          ctx.restore();
+          return;
+        }
+
+        const padT = 10, padB = 10;
+        const span = g.maxY - g.minY;
+        const toY = v => (H - padB) - Math.max(-0.08, Math.min(1.12, (v - g.minY) / span)) * (H - padT - padB);
+        const toX = i => (i / 239) * W;
+
+        // Disturbance shading bars
+        for (let i = 0; i < hist.length; i++) {
+          if (Math.abs(hist[i].d) > 4) {
+            ctx.fillStyle = 'rgba(251, 113, 133, 0.16)';
+            ctx.fillRect(toX(i), 0, Math.max(2, W / 240 + 1), H);
+          }
+        }
+
+        // Target curve (dashed amber)
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        hist.forEach((pt, i) => {
+          const x = toX(i), y = toY(pt.sp);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Actual output curve (glowing cyan)
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        hist.forEach((pt, i) => {
+          const x = toX(i), y = toY(pt.y);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        // Latest point dot
+        const last = hist[hist.length - 1];
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(toX(hist.length - 1), toY(last.y), 3.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      // ==========================================
+      // 9. Telemetry DOM Sync
+      // ==========================================
+      function updateTelemetry() {
+        const g = GAMES[state.gameId];
+        const err = state.sp - state.y;
+
+        el.valActual.textContent = formatVal(state.y, g);
+        el.valTarget.textContent = formatVal(state.sp, g);
+        const errStr = g.id === 'motor' ? Math.round(err) : err.toFixed(1);
+        el.valError.textContent = (err >= 0 ? '+' : '') + errStr;
+        el.valOvershoot.textContent = state.overshootPct.toFixed(1) + '%';
+
+        if (Math.abs(state.activeDist) > 4) {
+          el.statusPill.className = 'status-pill disturbed';
+          el.statusPill.textContent = '⚡ 抗扰调节中';
+        } else if (state.isSettled) {
+          el.statusPill.className = 'status-pill settled';
+          el.statusPill.textContent = '✓ 稳态达成';
+        } else {
+          el.statusPill.className = 'status-pill tracking';
+          el.statusPill.textContent = '🔄 动态追踪中';
+        }
+      }
+
+      // ==========================================
+      // 10. Transfer Function & Formula Derivation
+      // ==========================================
+      function renderMathPanel() {
+        const g = GAMES[state.gameId];
+        const svgBlock = `
+          <div class="block-diagram-wrap">
+            <svg viewBox="0 0 360 94" style="display:block;width:100%;height:auto;">
+              <defs>
+                <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+                </marker>
+              </defs>
+              <!-- R(s) -->
+              <text x="6" y="39" fill="#fbbf24" font-size="11" font-weight="700">R(s)</text>
+              <line x1="30" y1="36" x2="54" y2="36" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#arr)"/>
+              <!-- Summing 1 -->
+              <circle cx="64" cy="36" r="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.6"/>
+              <text x="60.5" y="40" fill="#f8fafc" font-size="12" font-weight="700">+</text>
+              <text x="69" y="55" fill="#fb7185" font-size="11" font-weight="700">−</text>
+              <!-- E(s) -> PID -->
+              <line x1="74" y1="36" x2="104" y2="36" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#arr)"/>
+              <text x="80" y="29" fill="#94a3b8" font-size="9">E(s)</text>
+              <rect x="106" y="19" width="66" height="34" rx="7" fill="#1e3a8a" stroke="#38bdf8" stroke-width="1.5"/>
+              <text x="139" y="34" fill="#f8fafc" font-size="10" font-weight="700" text-anchor="middle">PID C(s)</text>
+              <text x="139" y="46" fill="#7dd3fc" font-size="8.5" text-anchor="middle">Kp+Ki/s+Kds</text>
+              <!-- U(s) -> Disturbance sum -->
+              <line x1="172" y1="36" x2="196" y2="36" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#arr)"/>
+              <circle cx="206" cy="36" r="9" fill="#1e293b" stroke="#fb7185" stroke-width="1.5"/>
+              <text x="202.5" y="40" fill="#f8fafc" font-size="11" font-weight="700">+</text>
+              <!-- D(s) -->
+              <text x="206" y="11" fill="#fb7185" font-size="10" font-weight="700" text-anchor="middle">扰动 D(s)</text>
+              <line x1="206" y1="14" x2="206" y2="25" stroke="#fb7185" stroke-width="1.5" marker-end="url(#arr)"/>
+              <!-- Plant G(s) -->
+              <line x1="215" y1="36" x2="236" y2="36" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#arr)"/>
+              <rect x="238" y="19" width="68" height="34" rx="7" fill="#064e3b" stroke="#34d399" stroke-width="1.5"/>
+              <text x="272" y="34" fill="#f8fafc" font-size="10" font-weight="700" text-anchor="middle">对象 G(s)</text>
+              <text x="272" y="46" fill="#6ee7b7" font-size="8.5" text-anchor="middle">${g.varName}模型</text>
+              <!-- Y(s) -->
+              <line x1="306" y1="36" x2="334" y2="36" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#arr)"/>
+              <text x="338" y="39" fill="#34d399" font-size="11" font-weight="700">Y(s)</text>
+              <!-- Feedback Loop -->
+              <polyline points="320,36 320,76 64,76 64,48" fill="none" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+              <text x="192" y="88" fill="#94a3b8" font-size="9" text-anchor="middle">单位负反馈 H(s) = 1</text>
+            </svg>
+          </div>
+        `;
+
+        let content = '';
+        if (g.id === 'motor') {
+          content = `
+            <div class="card-head">
+              <div class="card-title">⚙️ 直流电机转速控制 · 数学建模与推导</div>
+              <span class="live-badge">实时联动</span>
+            </div>
+            ${svgBlock}
+            <div class="math-step" style="margin-top:10px;">
+              <div class="math-step-title">① 物理建模与微分方程 (牛顿旋转第二定律)</div>
+              <div class="math-note">忽略电枢微小电感，电机转子受电磁转矩 <i>K<sub>m</sub>u(t)</i>、粘性阻尼 <i>Bω(t)</i> 及外部负载扰动 <i>τ<sub>d</sub>(t)</i> 作用：</div>
+              <div class="eq-box"><i>J</i> <span class="frac"><span class="num">dω(t)</span><span class="den">dt</span></span> + <i>B</i> ω(t) = <i>K<sub>m</sub></i> u(t) − τ<sub>d</sub>(t)</div>
+              <div class="param-grid">
+                <div class="param-pill"><span>转动惯量 J</span><strong>0.05 kg·m²</strong></div>
+                <div class="param-pill"><span>阻尼系数 B</span><strong>0.10 N·m·s</strong></div>
+                <div class="param-pill"><span>转矩增益 K<sub>m</sub></span><strong>1.0 N·m/V</strong></div>
+                <div class="param-pill"><span>时间常数 T=J/B</span><strong>0.50 s</strong></div>
+              </div>
+            </div>
+            <div class="math-step">
+              <div class="math-step-title">② 拉普拉斯变换与开环传递函数 G(s)</div>
+              <div class="math-note">零初始条件下对微分方程取拉氏变换（令扰动 τ<sub>d</sub>=0）：</div>
+              <div class="eq-box">(<i>Js</i> + <i>B</i>) Ω(s) = <i>K<sub>m</sub></i> U(s) &nbsp;⇒&nbsp; G(s) = <span class="frac"><span class="num">Ω(s)</span><span class="den">U(s)</span></span> = <span class="frac"><span class="num">K<sub>m</sub></span><span class="den">Js + B</span></span> = <span class="frac"><span class="num">10</span><span class="den">0.5s + 1</span></span></div>
+            </div>
+            <div class="math-step">
+              <div class="math-step-title">③ PID 控制器与闭环传递函数 T(s)</div>
+              <div class="eq-box">C(s) = K<sub>p</sub> + <span class="frac"><span class="num">K<sub>i</sub></span><span class="den">s</span></span> + K<sub>d</sub>s = <span class="frac"><span class="num">K<sub>d</sub>s² + K<sub>p</sub>s + K<sub>i</sub></span><span class="den">s</span></span></div>
+              <div class="eq-box">T(s) = <span class="frac"><span class="num">C(s)G(s)</span><span class="den">1 + C(s)G(s)</span></span> = <span class="frac"><span class="num">10(K<sub>d</sub>s² + K<sub>p</sub>s + K<sub>i</sub>)</span><span class="den">(0.5 + 10K<sub>d</sub>)s² + (1 + 10K<sub>p</sub>)s + 10K<sub>i</sub></span></span></div>
+              <div class="math-note">当前实时闭环特征方程 (随滑块动态更新)：</div>
+              <div class="eq-box" id="liveCharEq" style="color:#7dd3fc;"></div>
+            </div>
+          `;
+        } else if (g.id === 'drone') {
+          content = `
+            <div class="card-head">
+              <div class="card-title">🚁 无人机高度控制 · 数学建模与推导</div>
+              <span class="live-badge">实时联动</span>
+            </div>
+            ${svgBlock}
+            <div class="math-step" style="margin-top:10px;">
+              <div class="math-step-title">① 物理建模与微分方程 (垂直方向牛顿第二定律)</div>
+              <div class="math-note">设净升力控制量 <i>u(t) = F<sub>thrust</sub>(t) − mg</i>（已补偿重力），考虑空气阻尼 <i>c</i> 与阵风扰动 <i>F<sub>w</sub>(t)</i>：</div>
+              <div class="eq-box"><i>m</i> <span class="frac"><span class="num">d²h(t)</span><span class="den">dt²</span></span> + <i>c</i> <span class="frac"><span class="num">dh(t)</span><span class="den">dt</span></span> = u(t) + F<sub>w</sub>(t)</div>
+              <div class="param-grid">
+                <div class="param-pill"><span>无人机质量 m</span><strong>1.0 kg</strong></div>
+                <div class="param-pill"><span>空气阻尼 c</span><strong>0.40 N·s/m</strong></div>
+                <div class="param-pill"><span>系统阶次</span><strong>二阶积分型</strong></div>
+                <div class="param-pill"><span>关键调参项</span><strong>Kd 抑制振荡</strong></div>
+              </div>
+            </div>
+            <div class="math-step">
+              <div class="math-step-title">② 拉普拉斯变换与开环传递函数 G(s)</div>
+              <div class="math-note">零初始条件下进行拉氏变换（令阵风扰动 F<sub>w</sub>=0）：</div>
+              <div class="eq-box">(<i>ms²</i> + <i>cs</i>) H(s) = U(s) &nbsp;⇒&nbsp; G(s) = <span class="frac"><span class="num">H(s)</span><span class="den">U(s)</span></span> = <span class="frac"><span class="num">1</span><span class="den">s(ms + c)</span></span> = <span class="frac"><span class="num">1</span><span class="den">s(s + 0.4)</span></span></div>
+            </div>
+            <div class="math-step">
+              <div class="math-step-title">③ PID 控制器与闭环传递函数 T(s)</div>
+              <div class="eq-box">C(s) = <span class="frac"><span class="num">K<sub>d</sub>s² + K<sub>p</sub>s + K<sub>i</sub></span><span class="den">s</span></span> &nbsp;⇒&nbsp; T(s) = <span class="frac"><span class="num">K<sub>d</sub>s² + K<sub>p</sub>s + K<sub>i</sub></span><span class="den">s³ + (0.4 + K<sub>d</sub>)s² + K<sub>p</sub>s + K<sub>i</sub></span></span></div>
+              <div class="math-note">当前实时闭环特征方程 (由劳斯判据可知需满足 <i>(0.4+K<sub>d</sub>)K<sub>p</sub> &gt; K<sub>i</sub></i> 稳定)：</div>
+              <div class="eq-box" id="liveCharEq" style="color:#7dd3fc;"></div>
+            </div>
+          `;
+        } else {
+          content = `
+            <div class="card-head">
+              <div class="card-title">🔥 工业锅炉温度控制 · 数学建模与推导</div>
+              <span class="live-badge">实时联动</span>
+            </div>
+            ${svgBlock}
+            <div class="math-step" style="margin-top:10px;">
+              <div class="math-step-title">① 物理建模与热平衡方程 (一阶惯性 + 纯滞后)</div>
+              <div class="math-note">令温升 <i>ΔT(t) = T(t) − T<sub>env</sub></i>，考虑热容 <i>C</i>、散热热阻 <i>R</i>、燃料传热纯滞后 <i>τ</i> 及冷热负荷扰动 <i>Q<sub>d</sub>(t)</i>：</div>
+              <div class="eq-box"><i>C</i> <span class="frac"><span class="num">dΔT(t)</span><span class="den">dt</span></span> + <span class="frac"><span class="num">ΔT(t)</span><span class="den">R</span></span> = <i>K<sub>h</sub></i> u(t − τ) − Q<sub>d</sub>(t)</div>
+              <div class="param-grid">
+                <div class="param-pill"><span>热时间常数 T<sub>p</sub>=RC</span><strong>3.0 s</strong></div>
+                <div class="param-pill"><span>纯滞后时间 τ</span><strong>0.40 s</strong></div>
+                <div class="param-pill"><span>环境温度 T<sub>env</sub></span><strong>20 °C</strong></div>
+                <div class="param-pill"><span>模型类型</span><strong>FOPDT 过程</strong></div>
+              </div>
+            </div>
+            <div class="math-step">
+              <div class="math-step-title">② 拉普拉斯变换与开环传递函数 G(s)</div>
+              <div class="math-note">利用时移定理 ℒ{u(t−τ)} = e<sup>−τs</sup>U(s)，得到经典工业 FOPDT 模型：</div>
+              <div class="eq-box">G(s) = <span class="frac"><span class="num">ΔT(s)</span><span class="den">U(s)</span></span> = <span class="frac"><span class="num">K · e<sup>−τs</sup></span><span class="den">T<sub>p</sub>s + 1</span></span> = <span class="frac"><span class="num">1.0 · e<sup>−0.4s</sup></span><span class="den">3.0s + 1</span></span></div>
+            </div>
+            <div class="math-step">
+              <div class="math-step-title">③ 闭环传递函数与 Padé 近似分析</div>
+              <div class="eq-box">T(s) = <span class="frac"><span class="num">(K<sub>d</sub>s² + K<sub>p</sub>s + K<sub>i</sub>) e<sup>−0.4s</sup></span><span class="den">s(3.0s + 1) + (K<sub>d</sub>s² + K<sub>p</sub>s + K<sub>i</sub>) e<sup>−0.4s</sup></span></span></div>
+              <div class="math-note">由于存在纯滞后 <i>e<sup>−0.4s</sup></i>，过大的 <i>K<sub>p</sub></i> 或 <i>K<sub>i</sub></i> 会引入相位滞后导致持续等幅振荡。当前控制器表达式：</div>
+              <div class="eq-box" id="liveCharEq" style="color:#7dd3fc;"></div>
+            </div>
+          `;
+        }
+
+        el.mathContainer.innerHTML = content;
+        updateLiveMathValues();
+      }
+
+      function updateLiveMathValues() {
+        const box = document.getElementById('liveCharEq');
+        if (!box) return;
+        const kp = state.kp, ki = state.ki, kd = state.kd;
+        if (state.gameId === 'motor') {
+          const a2 = (0.5 + 10 * kd).toFixed(2);
+          const a1 = (1 + 10 * kp).toFixed(2);
+          const a0 = (10 * ki).toFixed(2);
+          box.innerHTML = `${a2}s² + ${a1}s + ${a0} = 0`;
+        } else if (state.gameId === 'drone') {
+          const a2 = (0.4 + kd).toFixed(2);
+          const a1 = kp.toFixed(2);
+          const a0 = ki.toFixed(2);
+          const routh = (0.4 + kd) * kp > ki;
+          box.innerHTML = `s³ + ${a2}s² + ${a1}s + ${a0} = 0 &nbsp;<span style="font-size:12px;color:${routh ? '#34d399' : '#fb7185'}">(${routh ? '✓ 劳斯稳定' : '⚠ 易失稳振荡'})</span>`;
+        } else {
+          box.innerHTML = `C(s) = ${kp.toFixed(2)} + <span class="frac"><span class="num">${ki.toFixed(2)}</span><span class="den">s</span></span> + ${kd.toFixed(2)}s`;
+        }
+      }
+
+      // ==========================================
+      // 11. Touch & Button Event Listeners
+      // ==========================================
+      // Game Tabs
+      document.querySelectorAll('.game-tab').forEach(btn => {
+        btn.addEventListener('click', () => loadGame(btn.dataset.game));
+      });
+
+      // Mode Tabs
+      el.modeControlBtn.addEventListener('click', () => {
+        state.mode = 'control';
+        el.modeControlBtn.classList.add('active');
+        el.modeMathBtn.classList.remove('active');
+        el.panelControl.classList.add('active');
+        el.panelMath.classList.remove('active');
+        playTone(500, 0.05, 'sine', 0.04);
+      });
+
+      el.modeMathBtn.addEventListener('click', () => {
+        state.mode = 'math';
+        el.modeMathBtn.classList.add('active');
+        el.modeControlBtn.classList.remove('active');
+        el.panelMath.classList.add('active');
+        el.panelControl.classList.remove('active');
+        updateLiveMathValues();
+        playTone(580, 0.05, 'sine', 0.04);
+      });
+
+      // Top bar buttons
+      el.btnSound.addEventListener('click', () => {
+        state.soundOn = !state.soundOn;
+        el.btnSound.textContent = state.soundOn ? '🔊' : '🔇';
+        el.btnSound.classList.toggle('active', state.soundOn);
+        if (state.soundOn) playTone(620, 0.06);
+      });
+
+      el.btnPause.addEventListener('click', () => {
+        state.paused = !state.paused;
+        el.btnPause.textContent = state.paused ? '▶️' : '⏸️';
+        el.btnPause.classList.toggle('active', state.paused);
+        showToast(state.paused ? '仿真已暂停' : '仿真已继续');
+      });
+
+      el.btnReset.addEventListener('click', () => {
+        state.sliderDist = 0;
+        state.buttonDist = 0;
+        resetPlantState();
+        syncSlidersUI();
+        playTone(360, 0.08, 'triangle', 0.05);
+        haptic(14);
+        showToast('已重置系统状态');
+      });
+
+      // Android-optimized Sliders: direct tap/drag anywhere on track with pointer capture
+      function bindTouchSlider(inputEl, onChange) {
+        let dragging = false;
+        const updateFromClientX = clientX => {
+          const rect = inputEl.getBoundingClientRect();
+          const pad = 15; // half thumb width
+          const usable = Math.max(1, rect.width - pad * 2);
+          const ratio = Math.max(0, Math.min(1, (clientX - rect.left - pad) / usable));
+          const min = parseFloat(inputEl.min);
+          const max = parseFloat(inputEl.max);
+          const step = parseFloat(inputEl.step) || 0.01;
+          const raw = min + ratio * (max - min);
+          const snapped = Math.round((raw - min) / step) * step + min;
+          const clamped = Math.max(min, Math.min(max, Number(snapped.toFixed(4))));
+          if (parseFloat(inputEl.value) !== clamped) {
+            inputEl.value = clamped;
+            onChange(clamped);
+          }
+        };
+        inputEl.addEventListener('pointerdown', e => {
+          e.preventDefault();
+          dragging = true;
+          try { inputEl.setPointerCapture(e.pointerId); } catch (err) {}
+          updateFromClientX(e.clientX);
+          haptic(6);
+        });
+        inputEl.addEventListener('pointermove', e => {
+          if (!dragging) return;
+          e.preventDefault();
+          updateFromClientX(e.clientX);
+        });
+        const stop = e => {
+          if (!dragging) return;
+          dragging = false;
+          try { inputEl.releasePointerCapture(e.pointerId); } catch (err) {}
+        };
+        inputEl.addEventListener('pointerup', stop);
+        inputEl.addEventListener('pointercancel', stop);
+        inputEl.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+        inputEl.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+        inputEl.addEventListener('input', e => onChange(parseFloat(e.target.value)));
+      }
+
+      bindTouchSlider(el.sliderSp, val => setSetpoint(val));
+      bindTouchSlider(el.sliderKp, val => { state.kp = val; syncSlidersUI(); });
+      bindTouchSlider(el.sliderKi, val => { state.ki = val; syncSlidersUI(); });
+      bindTouchSlider(el.sliderKd, val => { state.kd = val; syncSlidersUI(); });
+      bindTouchSlider(el.sliderDist, val => { state.sliderDist = val; syncSlidersUI(); });
+
+      // Stepper +/- Buttons
+      document.querySelectorAll('.step-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const type = btn.dataset.step;
+          const dir = parseInt(btn.dataset.dir, 10);
+          const g = GAMES[state.gameId];
+          haptic(8);
+          playTone(dir > 0 ? 560 : 440, 0.04, 'sine', 0.03);
+
+          if (type === 'sp') {
+            setSetpoint(state.sp + dir * g.spStep);
+          } else if (type === 'kp') {
+            state.kp = Math.max(g.kpRange[0], Math.min(g.kpRange[1], +(state.kp + dir * g.kpRange[2]).toFixed(2)));
+          } else if (type === 'ki') {
+            state.ki = Math.max(g.kiRange[0], Math.min(g.kiRange[1], +(state.ki + dir * g.kiRange[2]).toFixed(2)));
+          } else if (type === 'kd') {
+            state.kd = Math.max(g.kdRange[0], Math.min(g.kdRange[1], +(state.kd + dir * g.kdRange[2]).toFixed(2)));
+          } else if (type === 'dist') {
+            state.sliderDist = Math.max(-100, Math.min(100, state.sliderDist + dir * 10));
+          }
+          syncSlidersUI();
+        });
+      });
+
+      // PID Presets
+      function applyPidPreset(presetKey, label) {
+        const p = GAMES[state.gameId].presets[presetKey];
+        state.kp = p.kp; state.ki = p.ki; state.kd = p.kd;
+        syncSlidersUI();
+        playTone(640, 0.07, 'triangle', 0.05);
+        haptic(12);
+        showToast(`已应用：${label}`);
+      }
+      el.btnPresetOpt.addEventListener('click', () => applyPidPreset('opt', '推荐最优参数'));
+      el.btnPresetOsc.addEventListener('click', () => applyPidPreset('osc', '振荡演示参数'));
+      el.btnPresetP.addEventListener('click', () => applyPidPreset('pOnly', '纯比例 P 控制'));
+
+      // Disturbance Press-and-Hold Buttons (Touch + Mouse + Keyboard)
+      function bindHoldDistBtn(btn, val) {
+        const start = e => {
+          e.preventDefault();
+          state.buttonDist = val;
+          btn.classList.add('pressing');
+          syncSlidersUI();
+          playTone(val < 0 ? 220 : 340, 0.09, 'sawtooth', 0.04);
+          haptic(18);
+        };
+        const end = () => {
+          if (state.buttonDist === val) {
+            state.buttonDist = 0;
+            syncSlidersUI();
+          }
+          btn.classList.remove('pressing');
+        };
+        btn.addEventListener('pointerdown', start);
+        btn.addEventListener('pointerup', end);
+        btn.addEventListener('pointerleave', end);
+        btn.addEventListener('pointercancel', end);
+      }
+      bindHoldDistBtn(el.btnDistNeg, -75);
+      bindHoldDistBtn(el.btnDistPos, 75);
+
+      el.btnDistClear.addEventListener('click', () => {
+        state.sliderDist = 0;
+        state.buttonDist = 0;
+        syncSlidersUI();
+        playTone(520, 0.06, 'sine', 0.04);
+        haptic(10);
+        showToast('扰动已归零');
+      });
+
+      // Keyboard Shortcuts for Disturbance (Left/Right or Q/E)
+      window.addEventListener('keydown', e => {
+        if (e.target.tagName === 'INPUT') return;
+        if (e.key === 'q' || e.key === 'Q' || e.key === 'ArrowDown') {
+          state.buttonDist = -75;
+          el.btnDistNeg.classList.add('pressing');
+          syncSlidersUI();
+        } else if (e.key === 'e' || e.key === 'E' || e.key === 'ArrowUp') {
+          state.buttonDist = 75;
+          el.btnDistPos.classList.add('pressing');
+          syncSlidersUI();
+        }
+      });
+      window.addEventListener('keyup', e => {
+        if (['q', 'Q', 'e', 'E', 'ArrowDown', 'ArrowUp'].includes(e.key)) {
+          state.buttonDist = 0;
+          el.btnDistNeg.classList.remove('pressing');
+          el.btnDistPos.classList.remove('pressing');
+          syncSlidersUI();
+        }
+      });
+
+      // Direct Touch-Drag on Canvas to Adjust Target Value (silky smooth + zero scroll hijack)
+      function handleCanvasTargetPointer(clientY) {
+        const rect = simCanvas.getBoundingClientRect();
+        const g = GAMES[state.gameId];
+        const top = 28;
+        const bot = rect.height - 30;
+        const relY = clientY - rect.top;
+        const norm = 1 - Math.max(0, Math.min(1, (relY - top) / (bot - top)));
+        const rawVal = g.minY + norm * (g.maxY - g.minY);
+        const fineStep = g.id === 'motor' ? 10 : (g.id === 'drone' ? 0.2 : 0.5);
+        const snapped = Math.round(rawVal / fineStep) * fineStep;
+        setSetpoint(Number(snapped.toFixed(1)));
+      }
+
+      simCanvas.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        state.draggingTarget = true;
+        try { simCanvas.setPointerCapture(e.pointerId); } catch (err) {}
+        handleCanvasTargetPointer(e.clientY);
+        haptic(8);
+        playTone(500, 0.04, 'sine', 0.03);
+      });
+
+      simCanvas.addEventListener('pointermove', e => {
+        if (!state.draggingTarget) return;
+        e.preventDefault();
+        handleCanvasTargetPointer(e.clientY);
+      });
+
+      const stopDrag = e => {
+        state.draggingTarget = false;
+        try { simCanvas.releasePointerCapture(e.pointerId); } catch (err) {}
+      };
+      simCanvas.addEventListener('pointerup', stopDrag);
+      simCanvas.addEventListener('pointercancel', stopDrag);
+      simCanvas.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+      simCanvas.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+
+      // ==========================================
+      // 12. Main Animation Loop
+      // ==========================================
+      let lastTime = 0;
+      let accum = 0;
+      const FIXED_DT = 1 / 60;
+
+      function loop(ts) {
+        if (!lastTime) lastTime = ts;
+        const frameDt = Math.min(0.05, (ts - lastTime) / 1000);
+        lastTime = ts;
+
+        if (!state.paused) {
+          accum += frameDt;
+          while (accum >= FIXED_DT) {
+            stepPhysics(FIXED_DT);
+            accum -= FIXED_DT;
+          }
+        }
+
+        drawSim();
+        drawChart();
+        updateTelemetry();
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('resize', resizeCanvases);
+      window.addEventListener('load', () => {
+        resizeCanvases();
+        loadGame('motor', true);
+        requestAnimationFrame(loop);
+      });
+    })();
+  </script>
+</body>
+</html>
